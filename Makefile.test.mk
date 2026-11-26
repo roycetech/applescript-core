@@ -29,6 +29,7 @@ test: test-all
 
 test-unit:
 	osascript "test/libs/Test log4as.applescript"
+	osascript "test/libs/Test security-cli.applescript"
 	osascript "test/core/Test date-time.applescript"
 	osascript "test/core/Test decorator.applescript"
 	osascript "test/core/Test file.applescript"
@@ -59,14 +60,15 @@ spot:  # Test single script here.
 # 	osascript "test/core/Test decorator.applescript"
 # 	osascript "test/core/Test file.applescript"
 # 	osascript "test/core/Test list.applescript"
-	osascript "test/core/Test lov.applescript"
-# 	osascript "test/libs/Test log4as.applescript"
+# 	osascript "test/core/Test lov.applescript"
 # 	osascript "test/core/Test plutil.applescript"
 # 	osascript "test/core/Test property-list.applescript"
 # 	osascript "test/core/Test speech.applescript"
 # 	osascript "test/core/Test string.applescript"
 # 	osascript "test/core/Test switch.applescript"
 # 	osascript "test/core/Test timed-cache-plist.applescript"
+# 	osascript "test/libs/Test log4as.applescript"
+	osascript "test/libs/Test security-cli.applescript"
 
 watch-spot: spot
 # 	scripts/run-spot_on-change.sh

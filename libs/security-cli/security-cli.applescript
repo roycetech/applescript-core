@@ -9,7 +9,10 @@
 		./scripts/build-lib.sh libs/security-cli/security-cli
 
 	@Created: Thu, May 15, 2025 at 06:39:33 AM
-	@Last Modified: 2026-05-23 09:49:07
+	@Last Modified: Wednesday, Nov 25, 2026 at 11:59:00 AM
+
+	@Change Logs:
+		Wednesday, Nov 25, 2026 at 11:59:00 AM - AI: Add updateSecret to overwrite an existing generic password and keep createSecret as add-only.
 *)
 use scripting additions
 
@@ -33,7 +36,7 @@ on spotCheck()
 		Manual: First Username
 		Manual: First Secret
 
-		Dummy
+		Manual: Update a secret
 		Dummy
 		Dummy
 		Dummy
@@ -73,6 +76,9 @@ on spotCheck()
 	else if caseIndex is 5 then
 		logger's infof("First secret: {}", sut's getFirstSecret(sutServiceName))
 
+	else if caseIndex is 6 then
+		logger's infof("Handler result: {}", sut's updateSecret(sutServiceName, sutUsername, sutSecret))
+
 	else if caseIndex is 10 then
 		logger's infof("Handler result: {}", sut's deleteSecret(sutServiceName, sutUsername))
 
@@ -91,6 +97,9 @@ on new()
 		(*
 			Use this on an ad hoc basis only to avoid committing passwords in the version control.
 
+			Fails if the service and account already exist. Use updateSecret to
+			overwrite.
+
 			@returns true on successful creation.
 		*)
 		on createSecret(serviceName, username, secret)
@@ -105,6 +114,26 @@ on new()
 
 			false
 		end createSecret
+
+
+		(*
+			Replace the password for an existing generic-password item.
+
+			@returns true on successful update.
+		*)
+		on updateSecret(serviceName, username, secret)
+			set command to format {"security add-generic-password \\
+			    -s {} \\
+			    -a {} \\
+			    -w '{}' \\
+			    -U", {serviceName, username, secret}}
+			try
+				do shell script command
+				return true
+			end try
+
+			false
+		end updateSecret
 
 
 		on getFirstSecret(serviceName)
