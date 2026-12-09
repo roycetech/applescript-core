@@ -129,7 +129,7 @@ on new()
 					set runDirect to session's getBool(SESSION_KEY_RUN_SPOT_DIRECT)
 					set REINITIALIZE to (caseIdChanged or caseCountChanged) and not runDirect and newCaseCount is greater than 1
 					-- Set to aggressive, will not warn of a different script before running it.
-					set REINITIALIZE to false
+					-- set REINITIALIZE to false
 					session's setValue(SESS_CASE_ID, caseId)
 					session's setValue(SESS_CASE_LABELS, cases)
 					
