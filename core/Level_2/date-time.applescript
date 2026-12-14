@@ -9,7 +9,10 @@
 	@Build:
 		./scripts/build-lib.sh core/Level_2/date-time
 
-	@Last Modified: 2026-05-23 09:49:05
+	@Last Modified: Mon, Dec 14, 2026 at 08:34:00 AM
+
+	@Change Logs:
+		Mon, Dec 14, 2026, at 08:34:00 AM - AI: Add formatHmiAmPm for a 12-hour clock with minutes and AM/PM.
 *)
 use scripting additions
 
@@ -65,6 +68,7 @@ on spotCheck()
 
 	logger's infof("formatYyyyMmDdHHmi: {}", sut's formatYyyyMmDdHHmi(current date))
 	logger's infof("formatYyyyMmDdHHmiWithSeparator: {}", sut's formatYyyyMmDdHHmiWithSeparator(current date, "-"))
+	logger's infof("formatHmiAmPm: {}", sut's formatHmiAmPm(current date))
 
 	if caseIndex is 1 then
 
@@ -238,6 +242,20 @@ on new()
 
 			textUtil's join({formatYyyyMmDd(pDate, "") & calcSeparator, currentHours, currentMinutes}, "")
 		end formatYyyyMmDdHHmiWithSeparator
+
+
+		(*
+			@returns 12-hour clock with zero-padded minutes, e.g. "9:05 AM".
+		*)
+		on formatHmiAmPm(theDate)
+			set hourValue to hours of theDate
+			set minuteValue to minutes of theDate
+			set amPm to "AM"
+			if hourValue is greater than or equal to 12 then set amPm to "PM"
+			set hour12 to hourValue mod 12
+			if hour12 is 0 then set hour12 to 12
+			(hour12 as text) & ":" & my _zeroPad(minuteValue, 2) & " " & amPm
+		end formatHmiAmPm
 
 
 		on formatYyyyDdMm(pDate as date, delimiter)

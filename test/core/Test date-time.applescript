@@ -409,6 +409,43 @@ script |formatYyyyMmDdHHmi tests|
 end script
 
 
+script |formatHmiAmPm tests|
+	property parent : TestSet(me)
+	property sut : missing value
+
+	on setUp()
+		set sut to sutScript's new()
+	end setUp
+	on tearDown()
+	end tearDown
+
+	script |Morning, unpadded hour|
+		property parent : UnitTest(me)
+		assertEqual("8:00 AM", sut's formatHmiAmPm(date "Monday, October 4, 2021 at 8:00:00 AM"))
+	end script
+
+	script |Morning, padded minutes|
+		property parent : UnitTest(me)
+		assertEqual("8:05 AM", sut's formatHmiAmPm(date "Monday, October 4, 2021 at 8:05:00 AM"))
+	end script
+
+	script |Noon|
+		property parent : UnitTest(me)
+		assertEqual("12:00 PM", sut's formatHmiAmPm(date "Monday, October 4, 2021 at 12:00:00 PM"))
+	end script
+
+	script |Afternoon|
+		property parent : UnitTest(me)
+		assertEqual("1:49 PM", sut's formatHmiAmPm(date "Monday, October 4, 2021 at 1:49:00 PM"))
+	end script
+
+	script |Midnight|
+		property parent : UnitTest(me)
+		assertEqual("12:00 AM", sut's formatHmiAmPm(date "Monday, October 4, 2021 at 12:00:00 AM"))
+	end script
+end script
+
+
 script |formatYyyyDdMm tests|
 	property parent : TestSet(me)
 	property sut : missing value
