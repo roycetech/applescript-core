@@ -11,7 +11,10 @@
 	@Migrated:
 		September 25, 2023 11:35 AM
 
+	@Last Modified: Sat, Dec 19, 2026, at 03:18:22 PM
+
 	@Change Logs:
+		Sat, Dec 19, 2026, at 03:18:22 PM - AI: Open Tahoe Sound via controlcenter-volume; detect mic in use from menu descriptions.
 		Thu, Feb 19, 2026, at 11:07:15 AM - Fixed switch noise cancelling mode.
 *)
 use textUtil : script "core/string"
@@ -105,17 +108,15 @@ on decorate(mainScript)
 		property parent : mainScript
 
 		on isMicInUse()
-			(*
-			tell application "System Events" to tell process "ControlCenter"
-				exists (first menu bar item of menu bar 1 whose description is "Microphone is in use")
-			end tell
-			*)
-
 			tell application "System Events" to tell process "Control Center"
-				-- set controlCenterDescription to description of first menu bar item of menu bar 1 whose value of attribute "AXAttributedDescription" starts with "Control Center"
-				return exists (first menu bar item of menu bar 1 whose description is "Audio and Video Controls")
+				repeat with menuBarItem in menu bar items of menu bar 1
+					try
+						set itemDescription to description of menuBarItem as text
+						if itemDescription contains "Microphone is in use" or itemDescription contains "Camera and microphone are in use" then return true
+					end try
+				end repeat
 			end tell
-			controlCenterDescription contains "Camera and microphone are in use" or controlCenterDescription contains "Microphone is in use"
+			false
 		end isMicInUse
 
 
@@ -173,19 +174,23 @@ on decorate(mainScript)
 
 			set clickResult to false
 			tell application "System Events" to tell process "ControlCenter"
-				try
-					-- first checkbox of scroll area 1 of group 1 of first window whose value of attribute "AXIdentifier" ends with outputName
-					first checkbox of scroll area 1 of group 1 of first window whose value of attribute "AXIdentifier" contains outputName
-					set targetCheckbox to result
+				set targetCheckbox to missing value
+				repeat with nextCheckbox in checkboxes of scroll area 1 of group 1 of first window
+					try
+						if (value of attribute "AXIdentifier" of nextCheckbox as text) contains outputName then
+							set targetCheckbox to contents of nextCheckbox
+							exit repeat
+						end if
+					end try
+				end repeat
 
+				if targetCheckbox is not missing value then
 					set currentState to value of targetCheckbox
-					-- logger's debugf("currentState: {}", currentState)
-
 					if currentState is 0 then
 						click targetCheckbox
 						set clickResult to true
 					end if
-				end try
+				end if
 			end tell
 
 			kb's pressKey("esc")
@@ -195,7 +200,8 @@ on decorate(mainScript)
 
 		on isSoundPaneActive()
 			tell application "System Events" to tell process "ControlCenter"
-				exists (first checkbox of scroll area 1 of group 1 of first window whose value of attribute "AXIdentifier" ends with "MacBook Pro Speakers")
+				if not (exists window 1) then return false
+				exists static text "Sound" of group 1 of window 1
 			end tell
 		end isSoundPaneActive
 
@@ -203,15 +209,25 @@ on decorate(mainScript)
 		on _activateSoundPane()
 			if isSoundPaneActive() then return
 
+			_activateControlCenter()
+			if isSoundPaneActive() then return
+
+			-- Tahoe: whose AXIdentifier fails on the main Control Center buttons.
 			tell application "System Events" to tell process "ControlCenter"
-				-- perform first action of static text "Sound" of group 1 of window "Control Center"
-				click button 3 of group 1 of window "Control Center"
+				repeat with nextButton in buttons of group 1 of window 1
+					try
+						if (value of attribute "AXIdentifier" of nextButton as text) is "controlcenter-volume" then
+							click nextButton
+							exit repeat
+						end if
+					end try
+				end repeat
 			end tell
 
-			set retry to retryLib's new()
 			script SoundPanelWaiter
-				tell application "System Events" to tell process "ControlCenter" to tell front window to tell group 1
-					if exists (first checkbox of scroll area 1 of group 1 of first window whose value of attribute "AXIdentifier" ends with "MacBook Pro Speakers") then return true
+				tell application "System Events" to tell process "ControlCenter"
+					if not (exists window 1) then return false
+					if exists static text "Sound" of group 1 of window 1 then return true
 				end tell
 			end script
 			exec of retry on result for 10 by 0.2

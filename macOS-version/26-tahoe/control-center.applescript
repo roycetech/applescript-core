@@ -1,4 +1,7 @@
 (*
+	@Purpose:
+		Control Center menu bar and pane access, including voice control and game mode.
+
 	NOTE: This script requires accessibility access, grant when prompted.
 
 	The position of the Focus checkbox in the control center pane important.  It must be the 2nd one. (To improve to make it more robust.)
@@ -10,6 +13,11 @@
 
 	@Build:
 		./scripts/build-lib.sh macOS-version/26-tahoe/control-center
+
+	@Last Modified: Sat, Dec 19, 2026, at 03:18:22 PM
+
+	@Change Logs:
+		Sat, Dec 19, 2026, at 03:18:22 PM - AI: Open and dismiss Tahoe Control Center by description prefix; skip AXAttributedDescription and AXIdentifier whose.
 *)
 
 use unic : script "core/unicodes"
@@ -145,7 +153,8 @@ on new()
 
 		on isCameraInUse()
 			tell application "System Events" to tell process "Control Center"
-				set controlCenterDescription to description of first menu bar item of menu bar 1 whose value of attribute "AXAttributedDescription" starts with "Control Center"
+				-- Tahoe: AXAttributedDescription throws; description includes status after the title.
+				set controlCenterDescription to description of first menu bar item of menu bar 1 whose description starts with "Control Center"
 			end tell
 			controlCenterDescription contains "Camera and microphone are in use" or controlCenterDescription contains "Camera is in use"
 		end isCameraInUse
@@ -172,14 +181,14 @@ on new()
 		*)
 		on isVoiceControlActive()
 			tell application "System Events" to tell process "Control Center"
-				exists (first menu bar item of menu bar 1 whose value of attribute "AXAttributedDescription" starts with "Voice Control")
+				exists (first menu bar item of menu bar 1 whose description starts with "Voice Control")
 			end tell
 		end isVoiceControlActive
 
 
 		on isVoiceControlAwake()
 			tell application "System Events" to tell process "Control Center"
-				exists (first menu bar item of menu bar 1 whose value of attribute "AXAttributedDescription" starts with "Voice Control, Awake")
+				exists (first menu bar item of menu bar 1 whose description starts with "Voice Control, Awake")
 			end tell
 		end isVoiceControlAwake
 
@@ -196,7 +205,7 @@ on new()
 			if not isVoiceControlActive() or isVoiceControlAwake() then return
 
 			tell application "System Events" to tell process "Control Center"
-				click (first menu bar item of menu bar 1 whose value of attribute "AXAttributedDescription" starts with "Voice Control")
+				click (first menu bar item of menu bar 1 whose description starts with "Voice Control")
 			end tell
 
 			script EnsureClick
@@ -216,7 +225,7 @@ on new()
 			if not isVoiceControlActive() or isVoiceControlAsleep() then return
 
 			tell application "System Events" to tell process "Control Center"
-				click (first menu bar item of menu bar 1 whose value of attribute "AXAttributedDescription" starts with "Voice Control")
+				click (first menu bar item of menu bar 1 whose description starts with "Voice Control")
 			end tell
 
 			script EnsureClick
@@ -237,7 +246,9 @@ on new()
 				tell application "System Events" to tell process "ControlCenter"
 					if exists window 1 then return true -- Already present.
 
-					click (first menu bar item of menu bar 1 whose description is "Control Center")
+					-- Tahoe appends status to the description, e.g. "Control Center, Microphone is in use".
+					-- whose AXIdentifier is broken on Tahoe; match description prefix instead.
+					click (first menu bar item of menu bar 1 whose description starts with "Control Center")
 					delay 0.5
 					if exists window 1 then return true
 				end tell
@@ -257,7 +268,7 @@ on new()
 			tell application "System Events" to tell process "ControlCenter"
 				if not (exists window 1) then return -- Already absent.
 
-				click (first menu bar item of menu bar 1 whose value of attribute "AXIdentifier" is "com.apple.menuextra.controlcenter")
+				click (first menu bar item of menu bar 1 whose description starts with "Control Center")
 			end tell
 		end dismissControlCenter
 
