@@ -11,9 +11,10 @@
 	@Created:
 		Wed Dec 28 18:24:28 2022
 
-	@Last Modified: 2026-09-14 12:46:00
+	@Last Modified: Mon, Dec 21, 2026 at 09:30:00 AM
 
 	@Change Logs:
+		Mon, Dec 21, 2026, at 09:30:00 AM - AI: Add hasFrontmostWindow so callers can skip when the front app has no window.
 		Mon, Sep 14, 2026 - getWindowPoints returns missing value when front window is inaccessible.
 		Wed, Mar 18, 2026, at 10:43:28 AM - Added window overlap handlers.
 *)
@@ -53,6 +54,7 @@ on spotCheck()
 
 	set sut to new()
 	logger's infof("Has Window: {}", sut's hasWindow("Safari"))
+	logger's infof("Has Frontmost Window: {}", sut's hasFrontmostWindow())
 
 	if caseIndex is greater than 5 then
 		set sutAppNameOne to "Script Editor"
@@ -293,6 +295,16 @@ on new()
 
 			{x1:item 1 of p, x2:(item 1 of p) + (item 1 of s), x3:(item 1 of p), x4:(item 1 of p) + (item 1 of s), y1:item 2 of p, y2:item 2 of p, y3:(item 2 of p) + (item 2 of s), y4:(item 2 of p) + (item 2 of s), w:item 1 of s, h:item 2 of s}
 		end getWindowPoints
+
+
+		on hasFrontmostWindow()
+			tell application "System Events" to tell (first process whose frontmost is true)
+				try
+					return exists front window
+				end try
+			end tell
+			false
+		end hasFrontmostWindow
 
 
 		on hasWindow(appName)
