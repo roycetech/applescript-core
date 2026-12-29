@@ -11,9 +11,10 @@
 	@Migrated:
 		September 25, 2023 11:35 AM
 
-	@Last Modified: Sat, Dec 19, 2026, at 03:18:22 PM
+	@Last Modified: Sat, Dec 19, 2026, at 03:47:05 PM
 
 	@Change Logs:
+		Sat, Dec 19, 2026, at 03:47:05 PM - AI: Wait for Bluetooth outputs like AirPods to appear before switching.
 		Sat, Dec 19, 2026, at 03:18:22 PM - AI: Open Tahoe Sound via controlcenter-volume; detect mic in use from menu descriptions.
 		Thu, Feb 19, 2026, at 11:07:15 AM - Fixed switch noise cancelling mode.
 *)
@@ -172,26 +173,26 @@ on decorate(mainScript)
 			_activateControlCenter()
 			_activateSoundPane()
 
-			set clickResult to false
-			tell application "System Events" to tell process "ControlCenter"
-				set targetCheckbox to missing value
-				repeat with nextCheckbox in checkboxes of scroll area 1 of group 1 of first window
-					try
-						if (value of attribute "AXIdentifier" of nextCheckbox as text) contains outputName then
-							set targetCheckbox to contents of nextCheckbox
-							exit repeat
-						end if
-					end try
-				end repeat
-
-				if targetCheckbox is not missing value then
-					set currentState to value of targetCheckbox
-					if currentState is 0 then
-						click targetCheckbox
-						set clickResult to true
-					end if
-				end if
-			end tell
+			-- Bluetooth devices (AirPods) appear after the Sound pane's first paint.
+			script OutputWaiter
+				tell application "System Events" to tell process "ControlCenter"
+					if not (exists window 1) then return missing value
+					if not (exists scroll area 1 of group 1 of window 1) then return missing value
+					set soundScroll to scroll area 1 of group 1 of window 1
+					repeat with i from 1 to count of checkboxes of soundScroll
+						try
+							set nextCheckbox to checkbox i of soundScroll
+							if (value of attribute "AXIdentifier" of nextCheckbox as text) contains outputName then
+								if value of nextCheckbox is 0 then click nextCheckbox
+								return true
+							end if
+						end try
+					end repeat
+				end tell
+				missing value
+			end script
+			set clickResult to exec of retry on result for 15 by 0.2
+			if clickResult is missing value then set clickResult to false
 
 			kb's pressKey("esc")
 			clickResult
