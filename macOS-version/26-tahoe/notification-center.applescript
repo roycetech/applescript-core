@@ -1,7 +1,9 @@
 (*
 	User/client facing library.
 
+	@Last Modified: Tue, Dec 22, 2026, at 09:44:59 AM
 	@Change Logs:
+		Tue, Dec 22, 2026, at 09:44:59 AM - AI: Add dismissTopmostNotification and dismissAllDirect as AX-only dismiss paths that skip notice construction.
 		Wed, Nov 25, 2026, at 08:23:02 AM - AI: Made notice appName lazy via getAppName() to avoid the swift call on every notice (replaces the appName property).
 
 
@@ -68,8 +70,8 @@ on spotCheck()
 		Manual: Delete Mail
 		Manual: Notifications Count
 		Manual: Dismiss All - Didn't work initially
-		Dummy
-		Dummy
+		Manual: Dismiss Topmost Notification
+		Manual: Dismiss All Direct
 	")
 	
 	set spotScript to script "core/spot-test"
@@ -199,7 +201,11 @@ on spotCheck()
 	else if caseIndex is 8 then
 		sut's dismissAll()
 		
+	else if caseIndex is 14 then
+		sut's dismissTopmostNotification()
+		
 	else if caseIndex is 15 then
+		sut's dismissAllDirect()
 		
 	else if caseIndex is 13 then
 		sut's dismissAll()
@@ -287,6 +293,34 @@ on new()
 		(*
 			Works on regular notifications, not the time-sensitive ones.
 		*)
+		(*
+			Dismisses the first notification in the list. For a stacked group this
+			clears the whole stack unless the client expands it first.
+		*)
+		on dismissTopmostNotification()
+			tell application "System Events" to tell process "Notification Center"
+				if not (exists window "Notification Center") then return
+				
+				set topNoticeGroup to missing value
+				tell window "Notification Center"
+					try
+						set topNoticeGroup to group 1 of group 1 of scroll area 1 of group 1 of group 1
+					on error
+						set topNoticeGroup to group 1 of scroll area 1 of group 1 of group 1
+					end try
+				end tell
+				
+				try
+					perform (first action of topNoticeGroup whose name contains "Close")
+				on error
+					try
+						perform (first action of topNoticeGroup whose name contains "Clear All")
+					end try
+				end try
+			end tell
+		end dismissTopmostNotification
+		
+		
 		on dismissAll()
 			tell application "System Events" to tell process "Notification Center"
 				try
@@ -303,6 +337,30 @@ on new()
 				end try
 			end tell
 		end dismissAll
+		
+		
+		(*
+			Clears banners via the Clear All control without building notice objects.
+			Works on regular notifications, not the time-sensitive ones.
+		*)
+		on dismissAllDirect()
+			with timeout of 1 second
+				tell application "System Events" to tell process "Notification Center"
+					if not (exists window "Notification Center") then return
+					tell group 1 of scroll area 1 of group 1 of group 1 of window 1
+						try
+							if not (exists button 2) then
+								click last group
+								delay 0.05
+							end if
+							click button 2
+							delay 0.05
+							click button 2
+						end try
+					end tell
+				end tell
+			end timeout
+		end dismissAllDirect
 		
 		
 		(* Accomplished by clicking on the time in the menu bar items *)
