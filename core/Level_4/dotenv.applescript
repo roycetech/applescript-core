@@ -9,9 +9,11 @@
 		./scripts/build-lib.sh core/Level_4/dotenv
 
 	@Created: Sat, Mar 14, 2026 at 02:11:57 PM
-	@Last Modified: Tue, Nov 17, 2026
+	@Last Modified: Tue, Dec 29, 2026 at 11:56:00 AM
 
 	@Change Logs:
+		Tue, Dec 29, 2026, at 11:56:00 AM - AI: Restore paragraphs of for .env lines; osascript splits LF, CR, and CRLF the same way.
+		Fri, Dec 25, 2026, at 11:45:00 AM - AI: Split .env lines on Unix linefeed so Automator hosts still parse keys.
 		Tue, Nov 17, 2026 - Keep the full value after the first equals so URLs with query parameters stay intact.
 *)
 use scripting additions
