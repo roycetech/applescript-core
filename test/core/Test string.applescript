@@ -9,6 +9,10 @@
 		2) Write tests :)
 
 	@Created: August 26, 2023 11:01 AM
+	@Last Modified: Sun, Dec 27, 2026 at 09:57:13 AM
+
+	@Change Logs:
+		Sun, Dec 27, 2026, at 09:57:13 AM - AI: Add split tests.
 *)
 use AppleScript
 use scripting additions
@@ -84,6 +88,50 @@ script |join tests|
 		property parent : UnitTest(me)
 		assertEqual("/abc/def/ghi", sutScript's join({"/abc/def", "ghi"}, "/"))
 	end script 
+end script
+
+script |split tests|
+	property parent : TestSet(me)
+
+	script |source text is missing value|
+		property parent : UnitTest(me)
+		assertMissing(sutScript's split(missing value, ","))
+	end script
+
+	script |Happy Case|
+		property parent : UnitTest(me)
+		assertEqual({"abc", "def"}, sutScript's split("abc,def", ","))
+	end script
+
+	script |Multi-character delimiter|
+		property parent : UnitTest(me)
+		assertEqual({"abc", "def"}, sutScript's split("abc::def", "::"))
+	end script
+
+	script |Delimiter not found|
+		property parent : UnitTest(me)
+		assertEqual({"abc"}, sutScript's split("abc", ","))
+	end script
+
+	script |Restores delimiters after splitting|
+		property parent : UnitTest(me)
+		set originalDelimiters to AppleScript's text item delimiters
+		set AppleScript's text item delimiters to "|"
+		sutScript's split("abc,def", ",")
+		set delimitersAfterSplit to AppleScript's text item delimiters
+		set AppleScript's text item delimiters to originalDelimiters
+		assertEqual("|", delimitersAfterSplit as text)
+	end script
+
+	script |Restores delimiters on missing value|
+		property parent : UnitTest(me)
+		set originalDelimiters to AppleScript's text item delimiters
+		set AppleScript's text item delimiters to "|"
+		sutScript's split(missing value, ",")
+		set delimitersAfterSplit to AppleScript's text item delimiters
+		set AppleScript's text item delimiters to originalDelimiters
+		assertEqual("|", delimitersAfterSplit as text)
+	end script
 end script
 
 script |stringAfter tests|
