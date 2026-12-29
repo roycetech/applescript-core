@@ -13,9 +13,10 @@
 	@Build:
 		./scripts/build-lib.sh core/Level_1/string
 
-	@Last Modified: 2026-05-24 20:59:55
+	@Last Modified: Sun, Dec 27, 2026 at 09:53:38 AM
 
 	@Change Logs:
+		Sun, Dec 27, 2026, at 09:53:38 AM - AI: Return missing value from split for missing value input so the text item delimiters are not leaked.
 		Thu, Apr 23, 2026, at 09:31:26 AM - Added #indexOfAfter.
 			Added considerCase property and apply to indexOf
 *)
@@ -412,6 +413,9 @@ end repeatText
 
 (* @returns list *)
 on split(theString, theDelimiter)
+	-- Check before changing the delimiters so that bad input cannot leak them.
+	if theString is missing value then return missing value
+
 	-- save delimiters to restore old settings
 	set oldDelimiters to AppleScript's text item delimiters
 	-- set delimiters to delimiter to be used
