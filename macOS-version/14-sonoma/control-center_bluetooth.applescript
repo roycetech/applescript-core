@@ -14,6 +14,9 @@
 
 	@Created:
 		Tuesday, May 21, 2024 at 7:49:18 PM
+
+	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Lazy-load keyboard, retry, and ui-util until a Bluetooth pane action.
 *)
 use scripting additions
 
@@ -83,12 +86,13 @@ end spotCheck
 on decorate(mainScript)
 	loggerFactory's inject(me)
 
-	set kb to kbLib's new()
-	set retry to retryLib's new()
-	set uiUtil to uiutilLib's new()
-
 	script ControlCenterFocusDecorated
 		property parent : mainScript
+
+		on _kb()
+			if kb is missing value then set kb to kbLib's new()
+			kb
+		end _kb
 
 		(* This implementation will use shell script*)
 		on getBlueToothStatus()
@@ -115,7 +119,7 @@ on decorate(mainScript)
 				end try
 			end tell
 
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 			currentState
 		end getBlueToothStatus
 
@@ -149,7 +153,7 @@ on decorate(mainScript)
 				set currentStatus to value of first checkbox of group 1 of front window whose value of attribute "AXIdentifier" is "controlcenter-bluetooth"
 
 				if currentStatus is 0 and newValue is false or currentStatus is 1 and newValue is true then
-					kb's pressKey("esc")
+					my _kb()'s pressKey("esc")
 					return
 				end if
 

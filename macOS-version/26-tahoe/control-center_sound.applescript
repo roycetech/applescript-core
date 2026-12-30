@@ -11,9 +11,10 @@
 	@Migrated:
 		September 25, 2023 11:35 AM
 
-	@Last Modified: Sat, Dec 19, 2026, at 03:47:05 PM
+	@Last Modified: Wed, Dec 30, 2026, at 10:25:51 AM
 
 	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Lazy-load keyboard and retry until a sound-pane click wait.
 		Sat, Dec 19, 2026, at 03:47:05 PM - AI: Wait for Bluetooth outputs like AirPods to appear before switching.
 		Sat, Dec 19, 2026, at 03:18:22 PM - AI: Open Tahoe Sound via controlcenter-volume; detect mic in use from menu descriptions.
 		Thu, Feb 19, 2026, at 11:07:15 AM - Fixed switch noise cancelling mode.
@@ -102,11 +103,19 @@ end spotCheck
 (*  *)
 on decorate(mainScript)
 	loggerFactory's inject(me)
-	set kb to kbLib's new()
-	set retry to retryLib's new()
 
 	script ControlCenterSoundDecorator
 		property parent : mainScript
+
+		on _kb()
+			if kb is missing value then set kb to kbLib's new()
+			kb
+		end _kb
+
+		on _retry()
+			if retry is missing value then set retry to retryLib's new()
+			retry
+		end _retry
 
 		on isMicInUse()
 			tell application "System Events" to tell process "Control Center"
@@ -191,10 +200,10 @@ on decorate(mainScript)
 				end tell
 				missing value
 			end script
-			set clickResult to exec of retry on result for 15 by 0.2
+			set clickResult to exec of my _retry() on result for 15 by 0.2
 			if clickResult is missing value then set clickResult to false
 
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 			clickResult
 		end switchAudioOutput
 
@@ -231,7 +240,7 @@ on decorate(mainScript)
 					if exists static text "Sound" of group 1 of window 1 then return true
 				end tell
 			end script
-			exec of retry on result for 10 by 0.2
+			exec of my _retry() on result for 10 by 0.2
 		end _activateSoundPane
 	end script
 end decorate

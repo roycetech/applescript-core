@@ -8,6 +8,9 @@
 		make build-control-center
 
 	@Migrated: September 25, 2023 11:18 AM
+
+	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Lazy-load keyboard and retry until a network pane action.
 *)
 use loggerFactory : script "core/logger-factory"
 
@@ -73,12 +76,14 @@ end spotCheck
 (*  *)
 on decorate(mainScript)
 	loggerFactory's inject(me)
-	set kb to kbLib's new()
-	set retry to retryLib's new()
-
 
 	script ControlCenterNetworkDecorated
 		property parent : mainScript
+
+		on _kb()
+			if kb is missing value then set kb to kbLib's new()
+			kb
+		end _kb
 
 		(*
 			@hotspotKey - the hotspot identifier to join, e.g. "Joe's iPhone". (Use the correct Unicode apostrophe)
@@ -121,15 +126,15 @@ on decorate(mainScript)
 					error "The given hotspot key: " & networkKey & " was not found"
 
 				else if clickResult is "already connected" then
-					kb's pressKey("esc")
+					my _kb()'s pressKey("esc")
 					logger's warn("You are already connected ")
 
 				else if clickResult is missing value then
-					kb's pressKey("esc")
+					my _kb()'s pressKey("esc")
 					logger's fatal("Could not click your hotspot " & networkKey & ", make sure it is available")
 
 				else
-					kb's pressKey("esc")
+					my _kb()'s pressKey("esc")
 
 				end if
 			end tell
@@ -169,7 +174,7 @@ on decorate(mainScript)
 				end repeat
 			end tell
 
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 
 			listOfHotspot
 		end getListOfAvailableHotspot

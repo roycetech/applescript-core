@@ -14,6 +14,9 @@
 
 	@Created:
 		Tuesday, May 21, 2024 at 10:04:55 PM
+
+	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Lazy-load keyboard, retry, and ui-util until a Wi-Fi pane action.
 *)
 use listUtil : script "core/list"
 use textUtil : script "core/string"
@@ -80,12 +83,13 @@ end spotCheck
 on decorate(mainScript)
 	loggerFactory's inject(me)
 
-	set kb to kbLib's new()
-	set retry to retryLib's new()
-	set uiUtil to uiutilLib's new()
-
 	script ControlCenterFocusDecorated
 		property parent : mainScript
+
+		on _kb()
+			if kb is missing value then set kb to kbLib's new()
+			kb
+		end _kb
 
 		(*
 			@returns 0 if off, 1 if on, missing value on error.
@@ -103,7 +107,7 @@ on decorate(mainScript)
 				end try
 			end tell
 
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 			currentState
 		end getWiFiStatus
 
@@ -137,7 +141,7 @@ on decorate(mainScript)
 				set currentStatus to value of first checkbox of group 1 of front window whose value of attribute "AXIdentifier" is "controlcenter-wifi"
 
 				if currentStatus is 0 and newValue is false or currentStatus is 1 and newValue is true then
-					kb's pressKey("esc")
+					my _kb()'s pressKey("esc")
 					return
 				end if
 

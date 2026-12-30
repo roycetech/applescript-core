@@ -22,6 +22,9 @@
 
 	@Created:
 		2023
+
+	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Lazy-load keyboard, retry, and ui-util until a Focus pane action.
 *)
 
 
@@ -103,12 +106,18 @@ end spotCheck
 on decorate(mainScript)
 	loggerFactory's inject(me)
 
-	set kb to kbLib's new()
-	set retry to retryLib's new()
-	set uiUtil to uiutilLib's new()
-
 	script ControlCenterFocusDecorated
 		property parent : mainScript
+
+		on _kb()
+			if kb is missing value then set kb to kbLib's new()
+			kb
+		end _kb
+
+		on _uiUtil()
+			if uiUtil is missing value then set uiUtil to uiutilLib's new()
+			uiUtil
+		end _uiUtil
 
 		(*
 			@returns 0 for off, 1 for on.
@@ -133,7 +142,7 @@ on decorate(mainScript)
 			end if
 
 			-- if exists (first checkbox of front window whose title is "Do Not Disturb") then set currentState to 1
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 			currentState
 		end getDNDStatus
 
@@ -153,7 +162,7 @@ on decorate(mainScript)
 				end try
 			end tell
 
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 			currentFocus
 		end getCurrentFocusKeyword
 
@@ -175,7 +184,7 @@ on decorate(mainScript)
 				end try
 			end tell
 
-			kb's pressKey("esc")
+			my _kb()'s pressKey("esc")
 		end setFocus
 
 
@@ -207,7 +216,7 @@ on decorate(mainScript)
 			set currentState to 1
 			-- set focusUi to first UI element whose value of attribute "AXIdentifier" is "controlcenter-focus-modes" -- fails to work, that's why we manually iterate instead.
 			tell application "System Events" to tell process "ControlCenter"
-				set focusUi to uiUtil's findUiContainingIdAttribute(UI elements of group 1 of front window, "controlcenter-focus-modes")
+				set focusUi to my _uiUtil()'s findUiContainingIdAttribute(UI elements of group 1 of front window, "controlcenter-focus-modes")
 
 				assertThat of std given condition:focusUi is not missing value, messageOnFail:"focusUi is missing value"
 
@@ -236,7 +245,7 @@ on decorate(mainScript)
 
 				end if
 
-				kb's pressKey("esc")
+				my _kb()'s pressKey("esc")
 			end tell
 		end _setDoNotDisturb
 
@@ -253,7 +262,7 @@ on decorate(mainScript)
 		*)
 		on _activateFocusPane()
 			tell application "System Events" to tell process "ControlCenter"
-				set focusUi to uiUtil's findUiContainingIdAttribute(UI elements of group 1 of front window, "controlcenter-focus-modes")
+				set focusUi to my _uiUtil()'s findUiContainingIdAttribute(UI elements of group 1 of front window, "controlcenter-focus-modes")
 
 				set focusUiRole to value of attribute "AXRole" of focusUi -- AXButton or AXCheckBox
 

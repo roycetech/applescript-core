@@ -14,9 +14,10 @@
 	@Build:
 		./scripts/build-lib.sh macOS-version/26-tahoe/control-center
 
-	@Last Modified: Sat, Dec 19, 2026, at 03:18:22 PM
+	@Last Modified: Wed, Dec 30, 2026, at 10:25:51 AM
 
 	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Skip unused keyboard; lazy-load retry until a Control Center click wait.
 		Sat, Dec 19, 2026, at 03:18:22 PM - AI: Open and dismiss Tahoe Control Center by description prefix; skip AXAttributedDescription and AXIdentifier whose.
 *)
 
@@ -24,7 +25,6 @@ use unic : script "core/unicodes"
 
 use loggerFactory : script "core/logger-factory"
 
-use kbLib : script "core/keyboard"
 use retryLib : script "core/retry"
 
 use decoratorNetwork : script "core/control-center_network"
@@ -35,7 +35,6 @@ use decoratorWifi : script "core/control-center_wifi"
 
 property logger : missing value
 
-property kb : missing value
 property retry : missing value
 
 if {"Script Editor", "Script Debugger", "osascript"} contains the name of current application then spotCheck()
@@ -141,10 +140,12 @@ end spotCheck
 
 on new()
 	loggerFactory's inject(me)
-	set kb to kbLib's new()
-	set retry to retryLib's new()
 
 	script ControlCenterInstance
+		on _retry()
+			if retry is missing value then set retry to retryLib's new()
+			retry
+		end _retry
 		on isGameModeActive()
 			tell application "System Events" to tell process "SystemUIServer"
 				exists (first menu item of menu "SystemUIServer" of menu bar item 3 of menu bar 1 whose title starts with "Game Mode: On")
@@ -214,7 +215,7 @@ on new()
 				end tell
 				true
 			end script
-			exec of retry on result for 3
+			exec of my _retry() on result for 3
 		end startListening
 
 
@@ -234,7 +235,7 @@ on new()
 				end tell
 				true
 			end script
-			exec of retry on result for 3
+			exec of my _retry() on result for 3
 		end stopListening
 
 
@@ -253,7 +254,7 @@ on new()
 					if exists window 1 then return true
 				end tell
 			end script
-			exec of retry on result for 3
+			exec of my _retry() on result for 3
 		end _activateControlCenter
 
 

@@ -41,8 +41,9 @@
 	@Tests:
 		tests/core/Test plutil.applescript
 
-	@Last Modified: 2026-08-01 13:37:36
+	@Last Modified: Wed, Dec 30, 2026 at 10:25:51 AM
 	@Change Logs:
+		Wed, Dec 30, 2026, at 10:25:51 AM - AI: Lazy-load regex, date-time, and TZ offset until a date or numbered key is used.
 		Sat, Aug 01, 2026, at 01:35:00 PM - Read plist arrays via System Events by default; legacy shell path retained.
 		Fri, May 29, 2026, at 03:55:41 PM - Added newSession() for simplified access to the default session plist.
 		August 3, 2023 11:27 AM - Refactored the escaping inside the shell command.
@@ -224,9 +225,6 @@ end newSession
 
 on new()
 	loggerFactory's injectBasic(me)
-	set regex to script "core/regex"
-	set dateTime to dateTimeLib's new()
-	set my TZ_OFFSET TO ((do shell script "date +'%z'") as integer / 100) as integer
 
 	script PlutilInstance
 		(*
@@ -309,6 +307,15 @@ on new()
 				property useNativeGetList : true
 
 				-- HANDLERS ==================================================================
+
+				on _ensureRegex()
+					if regex is missing value then set regex to script "core/regex"
+				end _ensureRegex
+
+				on _ensureDateTime()
+					if dateTime is missing value then set dateTime to dateTimeLib's new()
+					if TZ_OFFSET is missing value then set TZ_OFFSET to ((do shell script "date +'%z'") as integer / 100) as integer
+				end _ensureDateTime
 
 				on getPlistUserPath()
 					plistUserPath
@@ -740,6 +747,7 @@ on new()
 
 				on _quotePlistKey(plistKeyOrKeyList)
 					_validatePlistKey(plistKeyOrKeyList)
+					_ensureRegex()
 
 					if class of plistKeyOrKeyList is text then
 						if regex's matches("^\\d", plistKeyOrKeyList) then
@@ -817,6 +825,7 @@ on new()
 
 
 				on _buildKeyNameFromList(keyNameList)
+					_ensureRegex()
 					set keynameBuilder to "" -- May be a bad idea to use the string-builder library.
 					repeat with nextKeyName in keyNameList
 						if nextKeyName contains "." then set nextKeyName to textUtil's replace(nextKeyName, ".", "\\.")
@@ -831,6 +840,7 @@ on new()
 
 				on _escapeAndQuoteKey(plistKey)
 					if plistKey is missing value then return missing value
+					_ensureRegex()
 
 					if regex's matches("^\\d", plistKey) then set plistKey to _escapeStartingNumber(plistKey)
 					set escapedPlistKey to plistKey
@@ -842,6 +852,7 @@ on new()
 
 				on _escapeStartingNumber(plistKey)
 					if plistKey is missing value then return missing value
+					_ensureRegex()
 
 					if regex's matches("^\\d", plistKey) then return "_" & plistKey
 
@@ -896,6 +907,7 @@ on new()
 				*)
 				on _formatPlistDate(theDate)
 					if theDate is missing value then return missing value
+					_ensureDateTime()
 
 					set dateString to short date string of theDate
 					-- logger's debugf("dateString: {}", dateString)
@@ -931,6 +943,7 @@ on new()
 				end _formatPlistDate
 
 				on _zuluToLocalDate(zuluDateText)
+					_ensureDateTime()
 					return dateTime's fromZuluDateText(zuluDateText)
 
 					if zuluDateText is missing value then return missing value
