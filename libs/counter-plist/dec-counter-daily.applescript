@@ -11,6 +11,7 @@
 	@Created: Thu, Oct 16, 2025 at 01:58:11 PM
 	@Last Modified: 2026-05-23 09:49:07
 	@Change Logs:
+		Thu, Dec 31, 2026, at 01:12:28 PM - AI: Add setDaily so a send can stamp the draft counter to 99.
 *)
 use scripting additions
 use script "core/Text Utilities"
@@ -104,6 +105,15 @@ on decorate(mainScript)
 			countDaily's setValue(keyToday, keyTodayCount)
 			keyTodayCount
 		end incrementDaily
+
+
+		(* Set today's integer for theKey without bumping the lifetime total. *)
+		on setDaily(theKey, theCount)
+			set todayDate to _formatDate(short date string of (current date))
+			set keyToday to format {"{}-{}", {theKey, todayDate}}
+			countDaily's setValue(keyToday, theCount)
+			theCount
+		end setDaily
 
 
 		on totalToday(theKey)
